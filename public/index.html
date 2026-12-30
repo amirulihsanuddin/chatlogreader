@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ChatLogReader · Log overview</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/icons/lucide.min.js"></script>
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand">
+          <img src="/favicon.svg" width="35" height="35" alt="" />
+          ChatLogReader
+        </div>
+        <nav aria-label="Main navigation">
+          <button data-view="overview" class="active">
+            <i data-lucide="layout-dashboard"></i>Overview
+          </button>
+          <button data-view="explorer">
+            <i data-lucide="logs"></i>Log explorer
+          </button>
+          <button data-view="metrics">
+            <i data-lucide="activity"></i>Metrics
+          </button>
+          <button data-view="sources">
+            <i data-lucide="database"></i>Sources
+          </button>
+        </nav>
+        <div class="actions">
+          <button id="theme" aria-label="Dark mode" aria-pressed="false">
+            <i data-lucide="moon"></i>
+          </button>
+          <button class="primary" id="openChat">
+            <i data-lucide="sparkles"></i>Ask logs
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <h1 id="title">Log overview</h1>
+          <p id="meta">Reading local index…</p>
+        </div>
+        <div class="controls" id="filters">
+          <label class="select"
+            ><i data-lucide="layers"></i
+            ><select id="scope" aria-label="Log source"></select
+            ><i data-lucide="chevron-down"></i
+          ></label>
+          <label class="select"
+            ><i data-lucide="boxes"></i
+            ><select id="service" aria-label="Service"></select
+            ><i data-lucide="chevron-down"></i
+          ></label>
+          <button id="dates">
+            <i data-lucide="calendar-days"></i><span id="range">Latest day</span
+            ><i data-lucide="chevron-down"></i>
+          </button>
+        </div>
+        <button id="refresh" hidden>
+          <i data-lucide="refresh-cw"></i>Refresh index
+        </button>
+      </div>
+      <p id="notice" role="status" hidden></p>
+      <section id="overview">
+        <div class="stats" id="stats"></div>
+        <div class="grid">
+          <article class="chart-panel">
+            <div class="subhead">
+              <h2>Issue activity</h2>
+              <div class="legend">
+                <span class="red">Errors</span
+                ><span class="gold">Warnings</span>
+              </div>
+            </div>
+            <div id="plot" class="plot">
+              <canvas
+                id="chart"
+                aria-label="Errors and warnings over time"
+              ></canvas>
+              <div class="tooltip" hidden></div>
+            </div>
+          </article>
+          <article>
+            <div class="subhead">
+              <h2>Errors by service</h2>
+              <span class="subtle" id="rankLabel"></span>
+            </div>
+            <div id="rank"></div>
+          </article>
+        </div>
+        <article class="table">
+          <div class="subhead">
+            <h2>Recurring issues</h2>
+            <button class="link" id="askRecurring">
+              <i data-lucide="sparkles"></i>Ask about patterns
+            </button>
+          </div>
+          <div id="patterns" class="scroll"></div>
+        </article>
+      </section>
+      <section id="explorer" hidden>
+        <article class="table">
+          <form id="searchForm" class="subhead">
+            <input
+              type="search"
+              id="term"
+              placeholder="Search issue, component, service or pod"
+              aria-label="Search indexed events"
+            />
+            <select id="level" aria-label="Severity">
+              <option value="">All levels</option>
+              <option>Issues</option>
+              <option>Error</option>
+              <option>Warning</option>
+              <option>Other</option></select
+            ><button class="primary">Search</button>
+          </form>
+          <div id="events" class="scroll"></div>
+          <div class="foot">
+            <button id="prev">Previous</button><span id="page"></span
+            ><button id="next">Next</button>
+          </div>
+        </article>
+      </section>
+      <section id="metrics" hidden></section>
+      <section id="sources" hidden>
+        <article class="table">
+          <div class="subhead">
+            <h2>Imported files</h2>
+            <span id="totalSize"></span>
+          </div>
+          <p class="inset">
+            Add exports to server_logs/ or logs/ and refresh the index. Skipped
+            rows include continuation lines and overlapping Grafana entries.
+          </p>
+          <div class="scroll" id="files"></div>
+        </article>
+      </section>
+    </main>
+    <dialog id="picker">
+      <form id="pickForm">
+        <div class="subhead">
+          <h2>Time range · MYT</h2>
+          <button
+            type="button"
+            class="plain"
+            id="closeDates"
+            aria-label="Cancel"
+          >
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="quick">
+          <button type="button" id="latest">Latest day</button
+          ><button type="button" id="allTime">Full range</button>
+        </div>
+        <label
+          >From<input
+            id="from"
+            type="datetime-local"
+            step="1"
+            required /></label
+        ><label
+          >Until (exclusive)<input
+            id="to"
+            type="datetime-local"
+            step="1"
+            required /></label
+        ><button class="primary">Apply range</button>
+      </form>
+    </dialog>
+    <dialog id="chat">
+      <div class="conversation">
+        <div class="subhead">
+          <h2><i data-lucide="sparkles"></i>Ask logs</h2>
+          <button class="plain" id="closeChat" aria-label="Close chat">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="context" id="context"></div>
+        <div id="messages" aria-live="polite">
+          <div class="intro">
+            <h3>What would you like to investigate?</h3>
+            <div id="suggestions"></div>
+          </div>
+        </div>
+        <form id="askForm">
+          <textarea
+            id="question"
+            placeholder="Ask about your logs…"
+            maxlength="800"
+            rows="3"
+            required
+          ></textarea>
+          <div class="foot">
+            <span id="engine"></span
+            ><button class="primary" id="send">
+              <i data-lucide="send"></i>Ask
+            </button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+  </body>
+</html>
